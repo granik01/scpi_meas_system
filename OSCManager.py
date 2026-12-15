@@ -234,9 +234,8 @@ class SDS1000CFL:
         return time_value
 
 
-    def setup_oscilloscope_sds1000(self, onoff="ON", vdiv=2.0, offset=0, tdiv=1000.0, select="EDGE", level=0.1,time_shift=600):
+    def setup_oscilloscope_sds1000(self, onoff="ON", vdiv=2.0, offset=0, tdiv=1000.0, select="EDGE", level=0.1, time_shift=600, invt=False):
         """Настройка SDS1000CFL для захвата одиночного импульса""" 
-
         # Настройка канала 1
         self.setChOnOff(1,"ON")
         self.setChOnOff(2,"ON")
@@ -250,7 +249,11 @@ class SDS1000CFL:
         self.setTRDL(str(time_shift))
 
         # Синхронизация
-        self.setTRIG_conf(1,select,level,"POS")
+        if invt:
+            level = -1*level
+            self.setTRIG_conf(1,select,level,"NEG")    
+        else:
+            self.setTRIG_conf(1,select,level,"POS")
         self.getTRIG_conf()      
    
     
@@ -274,6 +277,7 @@ if __name__ == "__main__":
     print(f'Oscilloscope ID is {id}')
     
     osc.setup_oscilloscope_sds1000()
+    # osc.setTRIG_conf(str(1),"EDGE",str(0.5),"NEG")
 
     bmp = osc.getBMP()
     # osc.getWFdata()

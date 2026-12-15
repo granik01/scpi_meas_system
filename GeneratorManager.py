@@ -62,7 +62,7 @@ class SDG800:
         self.generator.write(f"VOLT {str(amp)}")
         self.generator.write(f"VOLT:OFFS {str(offset)}")
             
-    def setSignal(self, waveform="PULS", freq = 10000, amp = 3.0, offset = 0.0, t = 0.00000005, ncycles =1):
+    def setSignal(self, waveform="PULS", freq = 10000, amp = 3.0, offset = 0.0, t = 0.00000005, ncycles =1, invt=False):
         self.generator.write(f"FUNC {waveform}")
         self.setFreq(freq)
         self.setPulsWidt(t)
@@ -72,6 +72,10 @@ class SDG800:
         self.generator.write("BURS:STAT ON")
         self.generator.write(f"BURS:NCYC {str(ncycles)}")
         self.generator.write("TRIG:SOUR BUS")
+        if invt:
+            self.generator.write("OUTP:POL INV")
+        else:
+            self.generator.write("OUTP:POL NORM")
         
         
     
@@ -93,17 +97,17 @@ if __name__ == "__main__":
     gen.reset()  
     print(gen.requestID())
     # gen.generator.write("SYST:BEEP:STAT ON")     #работает
-    gen.generator.write("OUTP:POL NORM")
+    # gen.generator.write("OUTP:POL INV")
 
-    # gen.setSignal()
-    #gen.generator.write(f"INVT ON")
+    gen.setSignal(t=0.0000006, amp=5, offset=-2.5, invt=True)
+    # gen.generator.write(f"INVT ON")
     
 
-    # time.sleep(1)
-    # gen.turnOn()
-    # gen.trig()
-    # time.sleep(1)
-    # gen.turnOff()
+    time.sleep(1)
+    gen.turnOn()
+    gen.trig()
+    time.sleep(1)
+    gen.turnOff()
 
     # gen.setPeriodicSignal()
     # time.sleep(1)

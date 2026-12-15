@@ -126,7 +126,7 @@ class MeasurementApp:
             variable=var,
             bootstyle="toolbutton"
         )
-        button.pack(side=tk.RIGHT)
+        button.pack(side=tk.RIGHT,fill=tk.X, expand=True, padx=3)
 
         def update_text(*args):
             button.config(text="ВКЛ" if var.get() else "ВЫКЛ")
@@ -198,6 +198,7 @@ class MeasurementApp:
         params = {
             'amplitude': float(self.amplitude_var.get()),
             'duration': float(self.duration_var.get()),
+            'invt': self.invt_var.get(),
             'offset': float(self.offset_var.get()),
             'time_step': float(self.time_step_var.get()),
             'time_shift': float(self.time_shift_var.get()),
@@ -217,7 +218,8 @@ class MeasurementApp:
         time_div = float(params['time_step']) #нс
         vdiv = float(params['voltage_step']) #В
         directory = params['directory'] 
-        filename = params['filename'] 
+        filename = params['filename']
+        invt = params['invt']
         
         rm = pyvisa.ResourceManager('C:/WINDOWS/System32/nivisa64.dll')
         print(rm.list_resources())
@@ -228,7 +230,7 @@ class MeasurementApp:
             print("Connection with the Oscilloscope is successfully set!")
             print(f'Oscilloscope ID is {osc.requestID()}')
             osc.reset()
-            osc.setup_oscilloscope_sds1000(vdiv=vdiv, tdiv=time_div, level=trig_level, time_shift=time_shift)
+            osc.setup_oscilloscope_sds1000(vdiv=vdiv, tdiv=time_div, level=trig_level, time_shift=time_shift, invt=invt)
             vdiv1,ofst1 = osc.getPLT_conditions(1)
             vdiv2,ofst2 = osc.getPLT_conditions(2)
             tdiv,sara = osc.getTIME_conditions()
@@ -239,8 +241,11 @@ class MeasurementApp:
         if gen_connection: 
             print("Connection with the Generator is successfully set!")
         gen.reset()
-        # gen.setSignal(t=puls_width,amp=puls_amp/2,offset=puls_amp/4)
-        gen.setSignal(t=puls_width,amp=puls_amp/2,offset=offset)
+        
+        if invt:
+            gen.setSignal(t=puls_width,amp=puls_amp/2,offset=(puls_amp/4)-(puls_amp/2),invt=invt)
+        else:
+            gen.setSignal(t=puls_width,amp=puls_amp/2,offset=puls_amp/4,invt=invt)
         #time.sleep(1)  
         
         gen.turnOn()
