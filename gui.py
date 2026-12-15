@@ -1,14 +1,15 @@
 import tkinter as tk
 from tkinter import ttk
+from tkinter import PhotoImage 
 import ttkbootstrap as tb
 from ttkbootstrap.constants import *
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 import numpy as np
 import pandas as pd
 from datetime import datetime
-import os
+import os,sys
 from OSCManager import SDS1000CFL
 from GeneratorManager import SDG800
 import pyvisa
@@ -163,6 +164,10 @@ class MeasurementApp:
         # Создаем холст для встраивания в tkinter
         self.canvas = FigureCanvasTkAgg(self.fig, parent)
         self.canvas.draw()
+        # Добавить панель инструментов
+        toolbar = NavigationToolbar2Tk(self.canvas, parent)
+        toolbar.update()
+        toolbar.pack(side=tk.BOTTOM, fill=tk.X)  # панель инструментов снизу
         self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
 
         
@@ -178,11 +183,12 @@ class MeasurementApp:
             
             
             # Имитация измерения (генерируем тестовые данные)
-            data = self.simulate_measurement(params)
+            # data = self.simulate_measurement(params)
+            data = self.generate_measurement()
 
             
             # Обновляем график
-            if data['time']:
+            if len(data['time']):
                 figure = self.update_plot(data,params)
                 # Сохраняем данные
                 self.save_measurement(data, params,figure,data['pic'])
@@ -208,7 +214,84 @@ class MeasurementApp:
             'triger_level': float(self.triger_level_var.get())
         }
         return params
-    
+
+   
+
+    def generate_measurement(self):
+        """Генерирует тестовые данные в формате реальных измерений"""
+        print("Получение данных (тестовый режим)!")
+        
+        # Параметры генерации сигнала
+        sample_count = 1000          # количество отсчётов
+        t_start = 0.0                # начальное время, с
+        t_end = 10.0                 # конечное время, с
+        
+        # Временная ось (используем атрибут sara, если он задан, иначе — равномерная сетка)
+        time_value = np.linspace(t_start, t_end, sample_count)
+        
+        time_value = np.asarray(time_value, dtype=float)
+        n = len(time_value)
+        
+        # Базовые сигналы
+        # CH1 (clean_signal): чистый синус + небольшой шум
+        freq1 = 50.0                 # Гц
+        amp1 = 2.0                   # В
+        offset1 = 0.0                # В
+        clean_signal = (offset1
+                        + amp1 * np.sin(2 * np.pi * freq1 * time_value)
+                        + 0.02 * np.random.randn(n))
+        
+        # CH2 (signal): синус с другой частотой, шумом и выбросами
+        freq2 = 50.0
+        amp2 = 2.0
+        offset2 = 0.1
+        signal = (offset2
+                  + amp2 * np.sin(2 * np.pi * freq2 * time_value + np.pi / 6)
+                  + 0.05 * np.random.randn(n))
+        
+        # Добавим несколько импульсных выбросов в CH2 (имитация помех)
+        n_spikes = 5
+        spike_idx = np.random.choice(n, size=n_spikes, replace=False)
+        signal[spike_idx] += np.random.uniform(0.5, 1.5, size=n_spikes) * \
+                             np.random.choice([-1, 1], size=n_spikes)
+        
+        # "Отфильтрованные" данные — сглаженные версии (например, скользящее среднее)
+        def moving_average(x, w=5):
+            if w < 2:
+                return x.copy()
+            kernel = np.ones(w) / w
+            return np.convolve(x, kernel, mode='same')
+        
+        volt_value1_filtered = moving_average(clean_signal, w=5)
+        volt_value2_filtered = moving_average(signal, w=5)
+        time_value_filtered = time_value.copy()
+        
+        # Тестовая "картинка" (BMP) — простой пустой массив
+        bmp = self._generate_test_bmp() if hasattr(self, "_generate_test_bmp") else b""
+        
+        return {
+            'time': time_value,
+            'signal': signal,
+            'clean_signal': clean_signal,
+            'time_filtered': time_value_filtered,
+            'signal_filtered': volt_value2_filtered,
+            'clean_signal_filtered': volt_value1_filtered,
+            'pic': bmp
+        }
+
+
+    def _generate_test_bmp(self):
+        """Генерирует простую тестовую BMP-картинку (RGB, 100x100)"""
+        width, height = 100, 100
+        # Простой градиент в RGB
+        img = np.zeros((height, width, 3), dtype=np.uint8)
+        img[:, :, 0] = np.linspace(0, 255, width, dtype=np.uint8)[None, :]   # R
+        img[:, :, 1] = np.linspace(0, 255, height, dtype=np.uint8)[:, None]  # G
+        img[:, :, 2] = 128                                                    # B
+        return img
+
+
+
     def simulate_measurement(self, params):
         trig_level = float(params['triger_level']) #В
         puls_width = float(params['duration']) #c
@@ -355,7 +438,12 @@ class MeasurementApp:
 
 def main():
     root = tb.Window(themename="darkly")
-    root.iconbitmap(Path(__file__).parent/'osc.ico')
+    if sys.platform == "win32":
+        root.iconbitmap(Path(__file__).parent / 'osc.ico')
+    else:
+        icon = PhotoImage(file=Path(__file__).parent / 'osc-5.png')
+        root.iconphoto(True, icon)
+    # root.iconbitmap(Path(__file__).parent/'osc.ico')
     app = MeasurementApp(root)
     root.mainloop()
 
