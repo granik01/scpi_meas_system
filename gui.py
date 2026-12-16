@@ -63,7 +63,8 @@ class MeasurementApp:
         # Поля осциллографа
         self.create_labeled_entry(osc_frame, "Шаг сетки по времени, нс:", "time_step", "100")
         self.create_labeled_entry(osc_frame, "Сдвиг t, нс:", "time_shift", "600")
-        self.create_labeled_entry(osc_frame, "Шаг сетки U, В:", "voltage_step", "2.0")
+        self.create_labeled_entry(osc_frame, "Шаг сетки U (1канал),В:", "voltage_step1", "2.0")
+        self.create_labeled_entry(osc_frame, "Шаг сетки U (2канал),В:", "voltage_step2", "2.0")
         self.create_labeled_entry(osc_frame, "Триггер, В:", "triger_level", "1.0")
         
         # === Поля для сохранения данных ===
@@ -183,8 +184,8 @@ class MeasurementApp:
             
             
             # Имитация измерения (генерируем тестовые данные)
-            # data = self.simulate_measurement(params)
-            data = self.generate_measurement()
+            data = self.simulate_measurement(params)
+            # data = self.generate_measurement()
 
             
             # Обновляем график
@@ -208,7 +209,8 @@ class MeasurementApp:
             'offset': float(self.offset_var.get()),
             'time_step': float(self.time_step_var.get()),
             'time_shift': float(self.time_shift_var.get()),
-            'voltage_step': float(self.voltage_step_var.get()),
+            'voltage_step1': float(self.voltage_step1_var.get()),
+            'voltage_step2': float(self.voltage_step2_var.get()),
             'directory': self.directory_var.get(),
             'filename': self.filename_var.get(),
             'triger_level': float(self.triger_level_var.get())
@@ -299,7 +301,8 @@ class MeasurementApp:
         offset = float(params['offset'])
         time_shift = int(params['time_shift']) #нс
         time_div = float(params['time_step']) #нс
-        vdiv = float(params['voltage_step']) #В
+        vdiv1 = float(params['voltage_step1']) #В
+        vdiv2 = float(params['voltage_step2']) #В
         directory = params['directory'] 
         filename = params['filename']
         invt = params['invt']
@@ -313,7 +316,7 @@ class MeasurementApp:
             print("Connection with the Oscilloscope is successfully set!")
             print(f'Oscilloscope ID is {osc.requestID()}')
             osc.reset()
-            osc.setup_oscilloscope_sds1000(vdiv=vdiv, tdiv=time_div, level=trig_level, time_shift=time_shift, invt=invt)
+            osc.setup_oscilloscope_sds1000(vdiv1=vdiv1, vdiv2=vdiv2, tdiv=time_div, level=trig_level, time_shift=time_shift, invt=invt)
             vdiv1,ofst1 = osc.getPLT_conditions(1)
             vdiv2,ofst2 = osc.getPLT_conditions(2)
             tdiv,sara = osc.getTIME_conditions()
@@ -379,7 +382,7 @@ class MeasurementApp:
         #self.ax.plot(data['time_filtered'], data['signal_filtered'], color='green',markersize=2, label='CH2-T')
         #self.ax.plot(data['time_filtered'], data['clean_signal_filtered'], color='gold',markersize=2,label='CH1-T')
         self.ax.plot(data['time'], data['signal'], color='green',markersize=2, label='CH2-T')
-        self.ax.plot(data['time'], data['clean_signal'], color='gold',markersize=2,label='CH1-T')
+        self.ax.plot(data['time'], data['clean_signal'], color='red',markersize=2,label='CH1-T')
         
         # Настраиваем график
         self.ax.set_title(f"Осциллограмма сигнала (Амплитуда: {params['amplitude']} В)")

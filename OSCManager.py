@@ -234,13 +234,13 @@ class SDS1000CFL:
         return time_value
 
 
-    def setup_oscilloscope_sds1000(self, onoff="ON", vdiv=2.0, offset=0, tdiv=1000.0, select="EDGE", level=0.1, time_shift=600, invt=False):
+    def setup_oscilloscope_sds1000(self, onoff="ON", vdiv1=2.0, vdiv2=2.0, offset=0, tdiv=1000.0, select="EDGE", level=0.1, time_shift=600, invt=False):
         """Настройка SDS1000CFL для захвата одиночного импульса""" 
         # Настройка канала 1
         self.setChOnOff(1,"ON")
         self.setChOnOff(2,"ON")
-        self.setChVDIV(1,str(vdiv))  # Масштаб 0.5 В/дел
-        self.setChVDIV(2,str(vdiv))
+        self.setChVDIV(1,str(vdiv1))  # Масштаб 0.5 В/дел
+        self.setChVDIV(2,str(vdiv2))
         self.setChOffset(1,str(offset))  # Нет смещения
         self.setChOffset(2,str(offset))  # Нет смещения
         
